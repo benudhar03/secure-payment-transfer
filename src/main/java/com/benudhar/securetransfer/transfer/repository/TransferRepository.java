@@ -1,4 +1,4 @@
-package com.benudhar.securetransfer.transfer;
+package com.benudhar.securetransfer.transfer.repository;
 
 import com.benudhar.securetransfer.transfer.dto.Transfer;
 import org.springframework.data.jpa.repository.JpaRepository;

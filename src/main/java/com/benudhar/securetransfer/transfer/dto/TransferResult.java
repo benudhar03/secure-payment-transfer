@@ -1,6 +1,5 @@
-package com.benudhar.securetransfer.transfer;
+package com.benudhar.securetransfer.transfer.dto;
 
-import com.benudhar.securetransfer.transfer.dto.TransferResponse;
 import java.util.Objects;
 
 /**

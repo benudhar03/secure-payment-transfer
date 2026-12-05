@@ -1,4 +1,4 @@
-package com.benudhar.securetransfer.transfer;
+package com.benudhar.securetransfer.transfer.enums;
 
 public enum TransferStatus {
     COMPLETED, PENDING, FAILED

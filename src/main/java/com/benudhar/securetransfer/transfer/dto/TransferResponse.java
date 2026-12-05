@@ -1,6 +1,6 @@
 package com.benudhar.securetransfer.transfer.dto;
 
-import com.benudhar.securetransfer.transfer.TransferStatus;
+import com.benudhar.securetransfer.transfer.enums.TransferStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;

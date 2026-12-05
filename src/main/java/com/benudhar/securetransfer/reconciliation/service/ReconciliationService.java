@@ -8,11 +8,9 @@ import com.benudhar.securetransfer.reconciliation.entity.ReconciliationRun;
 import com.benudhar.securetransfer.reconciliation.repository.ReconciliationRunRepository;
 import com.benudhar.securetransfer.reconciliation.response.ReconciliationResponse;
 import com.benudhar.securetransfer.reconciliation.response.ReconciliationStatus;
-import com.benudhar.securetransfer.transfer.TransferRepository;
+import com.benudhar.securetransfer.transfer.repository.TransferRepository;
 
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;

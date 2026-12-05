@@ -1,6 +1,6 @@
 package com.benudhar.securetransfer.transfer.dto;
 
-import com.benudhar.securetransfer.transfer.TransferStatus;
+import com.benudhar.securetransfer.transfer.enums.TransferStatus;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
