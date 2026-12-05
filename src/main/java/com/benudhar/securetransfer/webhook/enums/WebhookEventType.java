@@ -1,0 +1,16 @@
+package com.benudhar.securetransfer.webhook.enums;
+
+public enum WebhookEventType {
+
+    PAYMENT_AUTHORIZED,
+    PAYMENT_CAPTURED,
+    PAYMENT_FAILED,
+    PAYMENT_CANCELLED,
+    PAYMENT_REVERSED,
+    REFUND_INITIATED,
+    REFUND_SUCCEEDED,
+    REFUND_FAILED,
+    CHARGEBACK_INITIATED,
+    CHARGEBACK_WON,
+    CHARGEBACK_LOST
+}
