@@ -64,6 +64,13 @@ public abstract class SimulatedNetworkAdapter implements PaymentNetworkAdapter {
         return NetworkResult.success(externalReference);
     }
 
+    @Override
+    public NetworkResult status(String externalReference) {
+        if (!isKnownReference(externalReference)) {
+            return NetworkResult.declined("Unknown reference");
+        }
+        return NetworkResult.success(externalReference);
+    }
 
     /** Return a decline reason to reject the authorization, or empty to continue. */
     protected Optional<String> authorizationRejection(BigDecimal amount, String currency) {
@@ -97,13 +104,5 @@ public abstract class SimulatedNetworkAdapter implements PaymentNetworkAdapter {
 
     protected boolean isKnownReference(String reference) {
         return reference != null && reference.startsWith(REF_PREFIX + network);
-    }
-
-    @Override
-    public NetworkResult status(String externalReference) {
-        if (!isKnownReference(externalReference)) {
-            return NetworkResult.declined("Unknown reference");
-        }
-        return NetworkResult.success(externalReference);
     }
 }

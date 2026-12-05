@@ -1,4 +1,4 @@
-package com.benudhar.securetransfer.reconciliation;
+package com.benudhar.securetransfer.reconciliation.entity;
 
 import com.benudhar.securetransfer.reconciliation.response.ReconciliationStatus;
 import jakarta.persistence.*;

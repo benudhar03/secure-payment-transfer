@@ -1,14 +1,16 @@
 
-package com.benudhar.securetransfer.reconciliation;
+package com.benudhar.securetransfer.reconciliation.service;
 
 import com.benudhar.securetransfer.exception.NoReconciliationRunException;
 import com.benudhar.securetransfer.ledger.EntryType;
 import com.benudhar.securetransfer.ledger.LedgerEntryRepository;
+import com.benudhar.securetransfer.reconciliation.entity.ReconciliationRun;
 import com.benudhar.securetransfer.reconciliation.repository.ReconciliationRunRepository;
 import com.benudhar.securetransfer.reconciliation.response.ReconciliationResponse;
 import com.benudhar.securetransfer.reconciliation.response.ReconciliationStatus;
 import com.benudhar.securetransfer.transfer.TransferRepository;
 
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,18 +19,15 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 public class ReconciliationService {
-
-    private static final Logger log =
-            LoggerFactory.getLogger(ReconciliationService.class);
 
     private final LedgerEntryRepository ledgerRepository;
     private final TransferRepository transferRepository;
     private final ReconciliationRunRepository runRepository;
 
     public ReconciliationService(
-            LedgerEntryRepository ledgerRepository,
-            TransferRepository transferRepository,
+            LedgerEntryRepository ledgerRepository, TransferRepository transferRepository,
             ReconciliationRunRepository runRepository) {
 
         this.ledgerRepository = ledgerRepository;
@@ -60,12 +59,9 @@ public class ReconciliationService {
                     run.getMissingLedgerTransfers(),
                     run.getAccountMismatches()
             );
-
         } else {
-
             log.info("Reconciliation {} balanced", run.getId());
         }
-
         return ReconciliationResponse.from(run);
     }
 

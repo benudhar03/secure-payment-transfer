@@ -1,6 +1,8 @@
-package com.benudhar.securetransfer.reconciliation;
+package com.benudhar.securetransfer.reconciliation.controller;
 
+import com.benudhar.securetransfer.reconciliation.service.ReconciliationService;
 import com.benudhar.securetransfer.reconciliation.response.ReconciliationResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -13,7 +15,6 @@ import org.springframework.http.ResponseEntity;
 @RestController
 @RequestMapping("/api/v1/reconciliation")
 @Tag(name = "Reconciliation")
-//@PreAuthorize("hasRole('ADMIN')")
 public class ReconciliationController {
 
     private final ReconciliationService service;
@@ -31,7 +32,8 @@ public class ReconciliationController {
 
     @GetMapping("/latest")
     @Operation(summary = "Get the most recent reconciliation result")
-    public ReconciliationResponse latest() {
+    @ApiResponse(responseCode = "404", description = "No reconciliation has been run yet")
+    public ReconciliationResponse getLatestReconciliation() {
         return service.latest();
     }
 }

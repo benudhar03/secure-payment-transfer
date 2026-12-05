@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
 
+    NO_RECONCILIATION_RUN(HttpStatus.NOT_FOUND, "No reconciliation run found"),
     IDEMPOTENCY_CONFLICT(HttpStatus.CONFLICT, "Idempotency conflict"),
     INVALID_PAYMENT_STATE(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid payment state"),
     ACCOUNT_NOT_ACTIVE(HttpStatus.UNPROCESSABLE_ENTITY, "Account not active"),

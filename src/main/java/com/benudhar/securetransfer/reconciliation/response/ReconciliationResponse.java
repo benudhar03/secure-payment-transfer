@@ -1,6 +1,6 @@
 package com.benudhar.securetransfer.reconciliation.response;
 
-import com.benudhar.securetransfer.reconciliation.ReconciliationRun;
+import com.benudhar.securetransfer.reconciliation.entity.ReconciliationRun;
 
 import java.math.BigDecimal;
 import java.time.Instant;

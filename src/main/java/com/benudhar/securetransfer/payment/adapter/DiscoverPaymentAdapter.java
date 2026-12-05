@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "payment.gateway.simulator", name = "enabled", havingValue = "true")
 public class DiscoverPaymentAdapter extends SimulatedNetworkAdapter  {
 
-    protected DiscoverPaymentAdapter(PaymentNetwork network) {
+    protected DiscoverPaymentAdapter() {
         super(PaymentNetwork.DISCOVER);
     }
     /** Simulates delayed settlement: captures are confirmed later via webhook. */

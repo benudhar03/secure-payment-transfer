@@ -1,6 +1,6 @@
 package com.benudhar.securetransfer.reconciliation.scheduler;
 
-import com.benudhar.securetransfer.reconciliation.ReconciliationService;
+import com.benudhar.securetransfer.reconciliation.service.ReconciliationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

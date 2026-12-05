@@ -62,13 +62,12 @@ CREATE TABLE ledger_entries
     currency    VARCHAR(3)     NOT NULL,
     created_at  TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT chk_ledger_entry_type
-        CHECK (entry_type IN ('DEBIT', 'CREDIT')),
-
-    CONSTRAINT chk_ledger_currency
-        CHECK (currency ~ '^[A-Z]{3}$'
-)
-    );
+    CONSTRAINT chk_ledger_entry_type CHECK (entry_type IN ('DEBIT', 'CREDIT')),
+    CONSTRAINT chk_ledger_amount CHECK (amount > 0),
+    CONSTRAINT chk_ledger_currency CHECK (currency ~ '^[A-Z]{3}$'
+) ,
+    CONSTRAINT uq_ledger_transfer_type UNIQUE (transfer_id, entry_type)
+);
 
 CREATE INDEX idx_ledger_transfer
     ON ledger_entries (transfer_id);
