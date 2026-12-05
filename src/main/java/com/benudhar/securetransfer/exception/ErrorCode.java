@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
 
+    INVALID_WEBHOOK_SIGNATURE(HttpStatus.UNAUTHORIZED, "Invalid webhook signature"),
     NO_RECONCILIATION_RUN(HttpStatus.NOT_FOUND, "No reconciliation run found"),
     IDEMPOTENCY_CONFLICT(HttpStatus.CONFLICT, "Idempotency conflict"),
     INVALID_PAYMENT_STATE(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid payment state"),

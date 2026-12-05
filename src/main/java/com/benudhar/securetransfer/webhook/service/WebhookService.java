@@ -34,15 +34,11 @@ public class WebhookService {
     public WebhookAcknowledgement processWebhook(
             String provider, String signature, String timestamp, String rawPayload) {
 
-        // 1. Verify the webhook signature before trusting the payload.
         signatureVerifier.verify(provider, signature, timestamp, rawPayload);
-
-        // 2. Convert the provider payload into our internal event model.
         WebhookEventRequest event = parsePayload(rawPayload);
 
         validateEvent(event);
 
-        // 3. Prevent duplicate webhook processing.
         if (webhookEventRepository.existsByProviderAndEventId(provider, event.eventId())) {
             log.info("Duplicate webhook received. Provider={}, EventId={}", provider, event.eventId());
 
@@ -53,7 +49,6 @@ public class WebhookService {
             );
         }
 
-        // 4. Persist the incoming event.
         WebhookEvent webhookEvent = WebhookEvent.builder()
                 .provider(provider)
                 .eventId(event.eventId())
@@ -64,8 +59,6 @@ public class WebhookService {
                 .build();
 
         webhookEventRepository.save(webhookEvent);
-
-        // 5. Apply the business operation to the corresponding payment.
         paymentEventHandler.processProviderEvent(event);
 
         // 6. Mark the webhook event as successfully processed.
@@ -82,12 +75,9 @@ public class WebhookService {
 
     private WebhookEventRequest parsePayload(String rawPayload) {
         try {
-            return objectMapper.readValue(rawPayload, WebhookEventRequest.class
-            );
+            return objectMapper.readValue(rawPayload, WebhookEventRequest.class);
         } catch (Exception exception) {
-            throw new IllegalArgumentException(
-                    "Invalid webhook payload", exception
-            );
+            throw new IllegalArgumentException("Invalid webhook payload", exception);
         }
     }
 
@@ -107,16 +97,8 @@ public class WebhookService {
         }
     }
 
-    private WebhookAcknowledgement acknowledgement(
-            String eventId,
-            String status,
-            String message) {
-
-        return new WebhookAcknowledgement(
-                eventId,
-                status,
-                message,
-                Instant.now()
+    private WebhookAcknowledgement acknowledgement(String eventId, String status, String message) {
+        return new WebhookAcknowledgement(eventId, status, message, Instant.now()
         );
     }
 }
