@@ -1,16 +1,16 @@
 package com.benudhar.securetransfer.exception;
 
 
+import lombok.Getter;
+
+@Getter
 public class AccountNotFoundException extends DomainException {
 
-    private final Long accountId;
+    private final String accountNo;
 
-    public AccountNotFoundException(Long accountId) {
-        super(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + accountId);
-        this.accountId = accountId;
+    public AccountNotFoundException(String accountNo) {
+        super(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: " + accountNo);
+        this.accountNo = accountNo;
     }
 
-    public Long getAccountId() {
-        return accountId;
-    }
 }

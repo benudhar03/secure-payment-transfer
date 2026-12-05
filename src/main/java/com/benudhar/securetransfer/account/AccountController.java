@@ -6,6 +6,7 @@ import com.benudhar.securetransfer.account.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +16,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/api/v1/accounts")
+@RequestMapping("/api/v1/account")
 @Tag(name = "Accounts")
 public class AccountController {
 
@@ -27,9 +28,9 @@ public class AccountController {
 
     @PostMapping
     @Operation(summary = "Open a new account")
-    public ResponseEntity<AccountResponse> create(@Valid @RequestBody CreateAccountRequest request) {
+    public ResponseEntity<AccountResponse> openAccount(@Valid @RequestBody CreateAccountRequest request) {
 
-        AccountResponse created = accountService.create(request);
+        AccountResponse created = accountService.openAccount(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .path("/{id}")
                 .buildAndExpand(created.id())
@@ -38,15 +39,16 @@ public class AccountController {
         return ResponseEntity.created(location).body(created);
     }
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Get an account by id")
-    public AccountResponse get(@PathVariable Long id) {
-        return accountService.get(id);
+    @GetMapping("/number/{accountNo}")
+    @Operation(summary = "Get an account by account number")
+    public AccountResponse getAccountByNumber(@PathVariable String accountNo) {
+        return accountService.getAccountByNumber(accountNo);
     }
 
     @GetMapping
     @Operation(summary = "List accounts (paged)")
-    public PageResponse<AccountResponse> list(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
-        return accountService.list(pageable);
+    public PageResponse<AccountResponse> listAccounts(
+            @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        return accountService.listAccounts(pageable);
     }
 }

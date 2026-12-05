@@ -1,7 +1,10 @@
 package com.benudhar.securetransfer.exception;
 
+import lombok.Getter;
+
 import java.util.Map;
 
+@Getter
 public abstract class DomainException extends RuntimeException {
 
     private final ErrorCode errorCode;
@@ -14,10 +17,6 @@ public abstract class DomainException extends RuntimeException {
     protected DomainException(ErrorCode errorCode, String message, Throwable cause) {
         super(message, cause);
         this.errorCode = errorCode;
-    }
-
-    public ErrorCode getErrorCode() {
-        return errorCode;
     }
 
     /** Extra fields for the error response. Override where useful. */

@@ -23,11 +23,9 @@ public class AccountService {
         this.accountRepository = accountRepository;
     }
 
-    // Deliberately NOT @Transactional: the constraint-violation catch must sit
-    // outside the transaction, as in the transfer flow.
-    public AccountResponse create(CreateAccountRequest request) {
-
+    public AccountResponse openAccount(CreateAccountRequest request) {
         validateCurrency(request.currency());
+
         if (accountRepository.existsByAccountNumber(request.accountNumber())) {
             throw new DuplicateAccountNumberException(request.accountNumber());
         }
@@ -44,14 +42,14 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public AccountResponse get(Long id) {
-        return accountRepository.findById(id)
+    public AccountResponse getAccountByNumber(String accountNo) {
+        return accountRepository.findByAccountNumber(accountNo)
                 .map(AccountResponse::from)
-                .orElseThrow(() -> new AccountNotFoundException(id));
+                .orElseThrow(() -> new AccountNotFoundException(accountNo));
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<AccountResponse> list(Pageable pageable) {
+    public PageResponse<AccountResponse> listAccounts(Pageable pageable) {
         return PageResponse.from(accountRepository.findAll(pageable), AccountResponse::from);
     }
 
