@@ -117,6 +117,7 @@ CREATE TABLE refunds
     amount             NUMERIC(19, 4) NOT NULL CHECK (amount > 0),
     status             VARCHAR(30)    NOT NULL,
     external_reference VARCHAR(100),
+    idempotency_key    VARCHAR(128),
     created_at         TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -125,6 +126,9 @@ CREATE INDEX idx_refunds_payment
 
 CREATE INDEX idx_refunds_status
     ON refunds (status);
+
+CREATE UNIQUE INDEX uq_refunds_payment_idempotency_key
+    ON refunds (payment_id, idempotency_key);
 
 CREATE TABLE webhook_events
 (

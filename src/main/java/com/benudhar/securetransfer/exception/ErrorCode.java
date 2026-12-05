@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
 
+    IDEMPOTENCY_CONFLICT(HttpStatus.CONFLICT, "Idempotency conflict"),
+    INVALID_PAYMENT_STATE(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid payment state"),
     ACCOUNT_NOT_ACTIVE(HttpStatus.UNPROCESSABLE_ENTITY, "Account not active"),
     ACCOUNT_NUMBER_EXISTS(HttpStatus.CONFLICT, "Account number already exists"),
     UNSUPPORTED_CURRENCY(HttpStatus.UNPROCESSABLE_ENTITY, "Unsupported currency"),
