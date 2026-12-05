@@ -34,7 +34,10 @@ spring:
         size: 2
   lifecycle:
     timeout-per-shutdown-phase: 20s
-
+payment:
+  gateway:
+    simulator:
+      enabled: true
 management:
   endpoints:
     web:

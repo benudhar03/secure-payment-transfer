@@ -1,12 +1,14 @@
 package com.benudhar.securetransfer.payment.adapter;
 
 import com.benudhar.securetransfer.payment.enums.PaymentNetwork;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-public class VisaPaymentAdapter extends AbstractSimulatedNetworkAdapter {
-    @Override
-    public PaymentNetwork network() {
-        return PaymentNetwork.VISA;
+@ConditionalOnProperty(prefix = "payment.gateway.simulator", name = "enabled", havingValue = "true")
+public class VisaPaymentAdapter extends SimulatedNetworkAdapter {
+
+    public VisaPaymentAdapter() {
+        super(PaymentNetwork.VISA);
     }
 }

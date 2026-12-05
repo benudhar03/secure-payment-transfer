@@ -16,11 +16,8 @@ import java.util.UUID;
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     Optional<Payment> findByIdempotencyKey(String idempotencyKey);
-
     long countByStatus(PaymentStatus status);
-
     Page<Payment> findByStatus(PaymentStatus status, Pageable pageable);
-
     Page<Payment> findByMerchantReference(String merchantReference, Pageable pageable);
 
     // Use when handling provider events, so two concurrent webhooks
