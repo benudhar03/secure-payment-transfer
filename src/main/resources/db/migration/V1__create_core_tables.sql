@@ -1,6 +1,4 @@
--- ---------------------------------------------------------------------
 -- Accounts
--- ---------------------------------------------------------------------
 CREATE TABLE accounts
 (
     id              BIGSERIAL PRIMARY KEY,
@@ -26,9 +24,7 @@ CREATE TABLE accounts
 CREATE INDEX idx_accounts_customer
     ON accounts (customer_id);
 
--- ---------------------------------------------------------------------
 -- Transfers
--- ---------------------------------------------------------------------
 CREATE TABLE transfers
 (
     id              UUID PRIMARY KEY,
@@ -46,7 +42,8 @@ CREATE TABLE transfers
     CONSTRAINT chk_transfer_different_accounts
         CHECK (from_account_id <> to_account_id),
     CONSTRAINT chk_transfer_currency
-        CHECK (currency ~ '^[A-Z]{3}$'),
+        CHECK (currency ~ '^[A-Z]{3}$'
+) ,
     CONSTRAINT chk_transfer_status
         CHECK (status IN ('PENDING', 'COMPLETED', 'FAILED'))
 );
@@ -60,9 +57,7 @@ CREATE INDEX idx_transfers_to_created
 CREATE INDEX idx_transfers_status
     ON transfers (status);
 
--- ---------------------------------------------------------------------
 -- Ledger (append-only double-entry records)
--- ---------------------------------------------------------------------
 CREATE TABLE ledger_entries
 (
     id          BIGSERIAL PRIMARY KEY,
@@ -87,9 +82,7 @@ CREATE TABLE ledger_entries
 CREATE INDEX idx_ledger_account_created
     ON ledger_entries (account_id, created_at DESC);
 
--- ---------------------------------------------------------------------
 -- Payments
--- ---------------------------------------------------------------------
 CREATE TABLE payments
 (
     id                 UUID PRIMARY KEY,
@@ -114,9 +107,9 @@ CREATE TABLE payments
         CHECK (network IN ('VISA', 'MASTERCARD', 'AMEX', 'DISCOVER', 'RUPAY')),
     -- VERIFY against the PaymentStatus enum
     CONSTRAINT chk_payment_status
-        CHECK (status IN ('INITIATED', 'PENDING', 'AUTHORIZED', 'CAPTURED',
-                          'PARTIALLY_REFUNDED', 'REFUND_PENDING', 'REFUNDED',
-                          'REVERSED', 'FAILED'))
+        CHECK (status IN ('INITIATED', 'AUTHORIZING', 'PENDING', 'AUTHORIZED',
+                      'CAPTURING', 'CAPTURED', 'REVERSING', 'REVERSED',
+                      'FAILED', 'REFUND_PENDING', 'PARTIALLY_REFUNDED', 'REFUNDED'))
 );
 
 CREATE INDEX idx_payments_merchant_reference
@@ -128,9 +121,11 @@ CREATE INDEX idx_payments_status
 CREATE INDEX idx_payments_external_reference
     ON payments (external_reference);
 
--- ---------------------------------------------------------------------
+CREATE INDEX idx_payments_inflight
+    ON payments (updated_at)
+    WHERE status IN ('AUTHORIZING', 'CAPTURING', 'REVERSING');
+
 -- Refunds
--- ---------------------------------------------------------------------
 CREATE TABLE refunds
 (
     id                 UUID PRIMARY KEY,
@@ -154,9 +149,11 @@ CREATE UNIQUE INDEX uq_refunds_payment_idempotency_key
 CREATE INDEX idx_refunds_status
     ON refunds (status);
 
--- ---------------------------------------------------------------------
+CREATE INDEX idx_refunds_unresolved
+    ON refunds (created_at)
+    WHERE status = 'PENDING' AND external_reference IS NULL;
+
 -- Webhook events
--- ---------------------------------------------------------------------
 CREATE TABLE webhook_events
 (
     id                BIGSERIAL PRIMARY KEY,
@@ -187,9 +184,7 @@ CREATE INDEX idx_webhook_payment_reference
 CREATE INDEX idx_webhook_status
     ON webhook_events (status);
 
--- ---------------------------------------------------------------------
 -- Reconciliation runs
--- ---------------------------------------------------------------------
 CREATE TABLE reconciliation_runs
 (
     id                       BIGSERIAL PRIMARY KEY,

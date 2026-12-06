@@ -12,6 +12,7 @@ spring:
     hikari:
       maximum-pool-size: 10
       connection-timeout: 5000
+      connection-init-sql: SET lock_timeout = '5s'
   jpa:
     open-in-view: false
     hibernate:
@@ -38,6 +39,10 @@ payment:
   gateway:
     simulator:
       enabled: true
+  recovery:
+    enabled: true
+    stuck-after: PT5M
+    interval-ms: 60000
 management:
   endpoints:
     web:
