@@ -12,13 +12,13 @@ public interface TransferRepository extends JpaRepository<Transfer, UUID> {
     Optional<Transfer> findByIdempotencyKey(String idempotencyKey);
 
     @Query(value = """
-    select count(*)
-    from transfer t
-    where t.status = 'COMPLETED'
-      and not exists (
-          select 1
-          from ledger_entries l
-          where l.transfer_id = t.id
+    SELECT COUNT(*)
+    FROM transfers t
+    WHERE t.status = 'COMPLETED'
+      AND NOT EXISTS (
+          SELECT 1
+          FROM ledger_entries l
+          WHERE l.transfer_id = t.id
       )
     """, nativeQuery = true)
     int countCompletedTransfersWithoutLedgerEntries();

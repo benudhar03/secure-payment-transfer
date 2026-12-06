@@ -47,23 +47,23 @@ public interface LedgerEntryRepository extends JpaRepository<LedgerEntry, Long> 
 
     // Verify account balances against opening balances and ledger movements.
     @Query(value = """
-        SELECT COUNT(*)
-        FROM (
-            SELECT a.id
-            FROM account a
-            LEFT JOIN (
-                SELECT account_id,
-                       SUM(
-                           CASE
-                               WHEN entry_type = 'CREDIT' THEN amount
-                               ELSE -amount
-                           END
-                       ) AS net
-                FROM ledger_entries
-                GROUP BY account_id
-            ) l ON l.account_id = a.id
-            WHERE a.balance <> a.opening_balance + COALESCE(l.net, 0)
-        ) m
-        """, nativeQuery = true)
+    SELECT COUNT(*)
+    FROM (
+        SELECT a.id
+        FROM accounts a
+        LEFT JOIN (
+            SELECT account_id,
+                   SUM(
+                       CASE
+                           WHEN entry_type = 'CREDIT' THEN amount
+                           ELSE -amount
+                       END
+                   ) AS net
+            FROM ledger_entries
+            GROUP BY account_id
+        ) l ON l.account_id = a.id
+        WHERE a.balance <> a.opening_balance + COALESCE(l.net, 0)
+    ) m
+    """, nativeQuery = true)
     int countAccountMismatches();
 }

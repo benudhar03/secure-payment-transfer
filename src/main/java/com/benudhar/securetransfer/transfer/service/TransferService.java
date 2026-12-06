@@ -96,11 +96,11 @@ public class TransferService {
         Transfer transfer = transferRepository.save(new Transfer(
                 key, source.getId(), destination.getId(), amount, currency, request.description()));
 
-        // Double-entry accounting: every transfer produces equal debit and credit entries.
         ledgerRepository.saveAll(List.of(
                 LedgerEntry.debit(transfer.getId(), source.getId(), amount, currency),
                 LedgerEntry.credit(transfer.getId(), destination.getId(), amount, currency)));
 
+        transfer.markCompleted();
         return TransferResult.created(TransferResponse.from(transfer));
     }
 

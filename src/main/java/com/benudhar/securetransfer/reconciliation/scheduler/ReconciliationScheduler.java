@@ -1,17 +1,17 @@
 package com.benudhar.securetransfer.reconciliation.scheduler;
 
 import com.benudhar.securetransfer.reconciliation.service.ReconciliationService;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 public class ReconciliationScheduler {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(ReconciliationScheduler.class);
 
     private final ReconciliationService reconciliationService;
 

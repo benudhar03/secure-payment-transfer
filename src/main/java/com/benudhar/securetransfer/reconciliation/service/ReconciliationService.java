@@ -48,7 +48,6 @@ public class ReconciliationService {
         );
 
         if (run.getStatus() == ReconciliationStatus.MISMATCH) {
-
             log.error(
                     "Reconciliation {} found mismatches: unbalancedTransfers={}, " +
                             "missingLedger={}, accountMismatches={}",
