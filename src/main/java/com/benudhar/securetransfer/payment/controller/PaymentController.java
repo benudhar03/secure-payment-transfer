@@ -1,6 +1,8 @@
 package com.benudhar.securetransfer.payment.controller;
 
 import com.benudhar.securetransfer.payment.dto.*;
+import com.benudhar.securetransfer.payment.enums.PaymentStatus;
+import com.benudhar.securetransfer.payment.service.PaymentOrchestrator;
 import com.benudhar.securetransfer.payment.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -10,6 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +21,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.UUID;
 
+import static com.benudhar.securetransfer.constants.ApplicationConstant.IDEMPOTENCY_KEY;
+import static com.benudhar.securetransfer.constants.ApplicationConstant.MAX_KEY_LENGTH;
+
 @RestController
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
@@ -25,26 +31,29 @@ import java.util.UUID;
 @Tag(name = "Payments")
 public class PaymentController {
 
-    private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
 
     private final PaymentService paymentService;
+    private final PaymentOrchestrator paymentOrchestrator;
 
     @PostMapping
-    @Operation(summary = "Initiate a payment (idempotent)")
-    @ApiResponse(responseCode = "201", description = "Payment created")
-    @ApiResponse(responseCode = "400", description = "Invalid request or missing Idempotency-Key")
-    @ApiResponse(responseCode = "409", description = "Idempotency-Key reused with a different request")
+    @Operation(summary = "Initiate and process a payment (idempotent)")
+    @ApiResponse(responseCode = "201", description = "Payment captured (or authorized when captureMode is MANUAL)")
+    @ApiResponse(responseCode = "202", description = "Payment pending, final status arrives by webhook")
+    @ApiResponse(responseCode = "402", description = "Payment failed or reversed, the customer was not charged")
+    @ApiResponse(responseCode = "422", description = "Idempotency-Key reused with a different request")
     public ResponseEntity<PaymentResponse> initiatePayment(
             @Parameter(description = "Unique key per client request, e.g. a UUID", required = true)
-            @RequestHeader(IDEMPOTENCY_KEY) @NotBlank @Size(max = 64) String idempotencyKey,
+            @RequestHeader(IDEMPOTENCY_KEY) @NotBlank @Size(max = MAX_KEY_LENGTH) String idempotencyKey,
             @Valid @RequestBody CreatePaymentRequest request) {
 
-        PaymentResponse created = paymentService.initiatePayment(idempotencyKey, request);
+        PaymentResponse payment = paymentOrchestrator.pay(idempotencyKey, request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .path("/{paymentId}")
-                .buildAndExpand(created.paymentId())
+                .buildAndExpand(payment.paymentId())
                 .toUri();
-        return ResponseEntity.created(location).body(created);
+        return ResponseEntity.status(httpStatusFor(payment.status()))
+                .location(location)
+                .body(payment);
     }
 
     @GetMapping("/{paymentId}")
@@ -80,8 +89,8 @@ public class PaymentController {
     @Operation(summary = "Refund a captured payment (idempotent)")
     @ApiResponse(responseCode = "201", description = "Refund created")
     public ResponseEntity<RefundResponse> refundPayment(@PathVariable UUID paymentId,
-            @RequestHeader(IDEMPOTENCY_KEY) @NotBlank @Size(max = 64) String idempotencyKey,
-            @Valid @RequestBody RefundRequest request) {
+                                                        @RequestHeader(IDEMPOTENCY_KEY) @NotBlank @Size(max = MAX_KEY_LENGTH) String idempotencyKey,
+                                                        @Valid @RequestBody RefundRequest request) {
 
         RefundResponse refund = paymentService.refundPayment(paymentId, idempotencyKey, request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
@@ -89,5 +98,14 @@ public class PaymentController {
                 .buildAndExpand(refund.refundId())
                 .toUri();
         return ResponseEntity.created(location).body(refund);
+    }
+
+    private static HttpStatus httpStatusFor(PaymentStatus status) {
+        return switch (status) {
+            case CAPTURED, AUTHORIZED -> HttpStatus.CREATED;
+            case PENDING -> HttpStatus.ACCEPTED;
+            case FAILED, REVERSED -> HttpStatus.PAYMENT_REQUIRED;
+            default -> HttpStatus.OK;
+        };
     }
 }
