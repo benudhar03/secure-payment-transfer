@@ -1,3 +1,4 @@
+
 package com.benudhar.securetransfer.outbox.service;
 
 import com.benudhar.securetransfer.kafka.event.TransferCompletedEvent;
@@ -5,37 +6,58 @@ import com.benudhar.securetransfer.outbox.entity.OutboxEvent;
 import com.benudhar.securetransfer.outbox.repository.OutboxEventRepository;
 import com.benudhar.securetransfer.transfer.dto.Transfer;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Service
 public class OutboxEnqueueService {
-    private final OutboxEventRepository repository;
-    private final ObjectMapper objectMapper;
-    private final String transferTopic;
 
-    public OutboxEnqueueService(OutboxEventRepository repository, ObjectMapper objectMapper,
-                                @Value("${app.kafka.topics.transfer-events}") String transferTopic) {
-        this.repository = repository;
+    private static final String AGGREGATE_TYPE = "TRANSFER";
+    private static final String EVENT_TYPE = "TRANSFER_COMPLETED";
+    private static final int EVENT_VERSION = 1;
+
+    private final OutboxEventRepository outboxEventRepository;
+    private final ObjectMapper objectMapper;
+
+    public OutboxEnqueueService(
+            OutboxEventRepository outboxEventRepository,
+            ObjectMapper objectMapper
+    ) {
+        this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
-        this.transferTopic = transferTopic;
     }
 
-    // This joins TransferService's database transaction: transfer, ledger and event commit together.
-    @Transactional
+    @Transactional(propagation = Propagation.MANDATORY)
     public void enqueueTransferCompleted(Transfer transfer) {
-        Instant now = Instant.now();
+
         UUID eventId = UUID.randomUUID();
+
+        // Build the immutable integration event.
         TransferCompletedEvent event = new TransferCompletedEvent(
-                eventId, "TRANSFER_COMPLETED", 1, now, transfer.getId(),
-                transfer.getFromAccountId(), transfer.getToAccountId(),
-                transfer.getAmount(), transfer.getCurrency(), transfer.getStatus().name());
-        var payload = objectMapper.valueToTree(event);
-        repository.save(new OutboxEvent(eventId, "TRANSFER", transfer.getId().toString(),
-                event.eventType(), transferTopic, transfer.getId().toString(), payload, now));
+                eventId,
+                EVENT_TYPE,
+                EVENT_VERSION,
+                transfer.getCreatedAt(),
+                transfer.getId(),
+                transfer.getFromAccountId(),
+                transfer.getToAccountId(),
+                transfer.getAmount(),
+                transfer.getCurrency(),
+                transfer.getStatus().name()
+        );
+
+        // Persist the event using the same ID as the outbox record.
+        OutboxEvent outboxEvent = new OutboxEvent(
+                eventId,
+                AGGREGATE_TYPE,
+                transfer.getId(),
+                EVENT_TYPE,
+                objectMapper.valueToTree(event)
+        );
+
+        outboxEventRepository.save(outboxEvent);
     }
 }

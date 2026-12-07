@@ -1,3 +1,4 @@
+
 package com.benudhar.securetransfer.outbox.service;
 
 import com.benudhar.securetransfer.outbox.entity.OutboxEvent;
@@ -10,23 +11,43 @@ import java.util.UUID;
 
 @Service
 public class OutboxDeliveryService {
-    private final OutboxEventRepository repository;
 
-    public OutboxDeliveryService(OutboxEventRepository repository) {
-        this.repository = repository;
+    private final OutboxEventRepository outboxEventRepository;
+
+    public OutboxDeliveryService(OutboxEventRepository outboxEventRepository) {
+        this.outboxEventRepository = outboxEventRepository;
     }
 
     @Transactional
-    public void published(UUID id) {
-        repository.findById(id).ifPresent(event -> event.markPublished(Instant.now()));
+    public void markPublished(UUID eventId) {
+        OutboxEvent event = findEvent(eventId);
+
+        event.markPublished();
     }
 
     @Transactional
-    public void retry(UUID id, int attempts, Throwable failure) {
-        repository.findById(id).ifPresent(event -> {
-            long delaySeconds = Math.min(300L, 1L << Math.min(attempts, 8));
-            String message = failure.getClass().getSimpleName() + ": " + failure.getMessage();
-            event.markForRetry(Instant.now().plusSeconds(delaySeconds), message);
-        });
+    public void scheduleRetry(UUID eventId, Throwable failure) {
+        OutboxEvent event = findEvent(eventId);
+
+        long retryDelaySeconds = calculateRetryDelay(event.getAttempts());
+
+        Instant nextAttemptAt = Instant.now().plusSeconds(retryDelaySeconds);
+
+        String errorMessage = failure == null
+                ? "Unknown Kafka publishing failure"
+                : failure.getMessage();
+
+        event.scheduleRetry(nextAttemptAt, errorMessage);
+    }
+
+    private OutboxEvent findEvent(UUID eventId) {
+        return outboxEventRepository.findById(eventId)
+                .orElseThrow(() ->
+                        new IllegalStateException("Outbox event not found: " + eventId));
+    }
+
+    private long calculateRetryDelay(int attempts) {
+        int exponent = Math.min(Math.max(attempts - 1, 0), 8);
+        return Math.min(256L, 1L << exponent);
     }
 }

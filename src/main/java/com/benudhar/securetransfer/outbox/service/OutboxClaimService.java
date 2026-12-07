@@ -1,3 +1,4 @@
+
 package com.benudhar.securetransfer.outbox.service;
 
 import com.benudhar.securetransfer.outbox.entity.OutboxEvent;
@@ -10,17 +11,32 @@ import java.util.List;
 
 @Service
 public class OutboxClaimService {
-    private final OutboxEventRepository repository;
 
-    public OutboxClaimService(OutboxEventRepository repository) {
-        this.repository = repository;
+    private final OutboxEventRepository outboxEventRepository;
+
+    public OutboxClaimService(OutboxEventRepository outboxEventRepository) {
+        this.outboxEventRepository = outboxEventRepository;
     }
 
     @Transactional
-    public List<OutboxEvent> claim(int batchSize, int leaseSeconds) {
-        List<OutboxEvent> events = repository.findClaimableBatch(batchSize);
-        Instant lockedUntil = Instant.now().plusSeconds(leaseSeconds);
-        events.forEach(event -> event.markProcessing(lockedUntil));
+    public List<OutboxEvent> claimPendingEvents(
+            int batchSize,
+            Instant staleBefore
+    ) {
+        if (batchSize <= 0) {
+            throw new IllegalArgumentException("Batch size must be positive");
+        }
+
+        // Return events abandoned by a publisher that may have crashed.
+        outboxEventRepository.releaseStaleEvents(staleBefore);
+
+        List<OutboxEvent> events =
+                outboxEventRepository.findPendingForUpdate(Instant.now(), batchSize);
+
+        // The rows remain locked until this transaction commits.
+        // The PROCESSING status prevents another poller from claiming them.
+        events.forEach(OutboxEvent::markProcessing);
+
         return events;
     }
 }

@@ -1,36 +1,35 @@
+
 package com.benudhar.securetransfer.outbox.entity;
 
-import jakarta.persistence.*;
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "outbox_events", indexes = {
-        @Index(name = "idx_outbox_status_next_attempt", columnList = "status,next_attempt_at,created_at")
-})
+@Table(name = "outbox_events")
 public class OutboxEvent {
 
     @Id
     private UUID id;
 
-    @Column(name = "aggregate_type", nullable = false, length = 80)
+    @Column(name = "aggregate_type", nullable = false, length = 50)
     private String aggregateType;
 
-    @Column(name = "aggregate_id", nullable = false, length = 100)
-    private String aggregateId;
+    @Column(name = "aggregate_id", nullable = false)
+    private UUID aggregateId;
 
-    @Column(name = "event_type", nullable = false, length = 120)
+    @Column(name = "event_type", nullable = false, length = 100)
     private String eventType;
-
-    @Column(name = "topic_name", nullable = false, length = 200)
-    private String topicName;
-
-    @Column(name = "message_key", nullable = false, length = 200)
-    private String messageKey;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
@@ -40,7 +39,7 @@ public class OutboxEvent {
     @Column(nullable = false, length = 20)
     private OutboxStatus status;
 
-    @Column(name = "attempts", nullable = false)
+    @Column(nullable = false)
     private int attempts;
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -49,8 +48,8 @@ public class OutboxEvent {
     @Column(name = "next_attempt_at", nullable = false)
     private Instant nextAttemptAt;
 
-    @Column(name = "locked_until")
-    private Instant lockedUntil;
+    @Column(name = "locked_at")
+    private Instant lockedAt;
 
     @Column(name = "published_at")
     private Instant publishedAt;
@@ -58,46 +57,100 @@ public class OutboxEvent {
     @Column(name = "last_error", length = 2000)
     private String lastError;
 
-    protected OutboxEvent() { }
+    protected OutboxEvent() {
+    }
 
-    public OutboxEvent(UUID id, String aggregateType, String aggregateId, String eventType,
-                       String topicName, String messageKey, JsonNode payload, Instant now) {
-        this.id = id;
-        this.aggregateType = aggregateType;
-        this.aggregateId = aggregateId;
-        this.eventType = eventType;
-        this.topicName = topicName;
-        this.messageKey = messageKey;
-        this.payload = payload;
-        this.status = OutboxStatus.NEW;
+    public OutboxEvent(
+            UUID id,
+            String aggregateType,
+            UUID aggregateId,
+            String eventType,
+            JsonNode payload
+    ) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.aggregateType = Objects.requireNonNull(aggregateType, "aggregateType");
+        this.aggregateId = Objects.requireNonNull(aggregateId, "aggregateId");
+        this.eventType = Objects.requireNonNull(eventType, "eventType");
+        this.payload = Objects.requireNonNull(payload, "payload");
+
+        this.status = OutboxStatus.PENDING;
         this.attempts = 0;
-        this.createdAt = now;
-        this.nextAttemptAt = now;
+        this.createdAt = Instant.now();
+        this.nextAttemptAt = this.createdAt;
     }
 
-    public void markProcessing(Instant lockedUntil) {
+    public void markProcessing() {
         this.status = OutboxStatus.PROCESSING;
-        this.lockedUntil = lockedUntil;
         this.attempts++;
+        this.lockedAt = Instant.now();
     }
 
-    public void markPublished(Instant now) {
+    public void markPublished() {
         this.status = OutboxStatus.PUBLISHED;
-        this.publishedAt = now;
-        this.lockedUntil = null;
+        this.publishedAt = Instant.now();
+        this.lockedAt = null;
         this.lastError = null;
     }
 
-    public void markForRetry(Instant nextAttemptAt, String error) {
-        this.status = OutboxStatus.NEW;
-        this.nextAttemptAt = nextAttemptAt;
-        this.lockedUntil = null;
-        this.lastError = error == null ? "Unknown publishing error" : error.substring(0, Math.min(error.length(), 2000));
+    public void scheduleRetry(Instant nextAttemptAt, String errorMessage) {
+        this.status = OutboxStatus.PENDING;
+        this.nextAttemptAt = Objects.requireNonNull(nextAttemptAt, "nextAttemptAt");
+        this.lockedAt = null;
+        this.lastError = truncate(errorMessage);
     }
 
-    public UUID getId() { return id; }
-    public String getTopicName() { return topicName; }
-    public String getMessageKey() { return messageKey; }
-    public JsonNode getPayload() { return payload; }
-    public int getAttempts() { return attempts; }
+    private String truncate(String value) {
+        if (value == null || value.length() <= 2000) {
+            return value;
+        }
+        return value.substring(0, 2000);
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getAggregateType() {
+        return aggregateType;
+    }
+
+    public UUID getAggregateId() {
+        return aggregateId;
+    }
+
+    public String getEventType() {
+        return eventType;
+    }
+
+    public JsonNode getPayload() {
+        return payload;
+    }
+
+    public OutboxStatus getStatus() {
+        return status;
+    }
+
+    public int getAttempts() {
+        return attempts;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getNextAttemptAt() {
+        return nextAttemptAt;
+    }
+
+    public Instant getLockedAt() {
+        return lockedAt;
+    }
+
+    public Instant getPublishedAt() {
+        return publishedAt;
+    }
+
+    public String getLastError() {
+        return lastError;
+    }
 }
