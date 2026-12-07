@@ -15,7 +15,9 @@
     <artifactId>secure-payment-transfer</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <name>secure-payment-transfer</name>
-    <description>Fault-tolerant banking fund transfer and payment orchestration service built with Java 21 and Spring Boot</description>
+    <description>Fault-tolerant banking fund transfer and payment orchestration service built with Java 21 and Spring
+        Boot
+    </description>
 
     <properties>
         <java.version>21</java.version>
@@ -77,17 +79,27 @@
             <optional>true</optional>
         </dependency>
 
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-    <!--    <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-test</artifactId>
-            <scope>test</scope>
-        </dependency>-->
+        <!--    <dependency>
+                <groupId>org.springframework.security</groupId>
+                <artifactId>spring-security-test</artifactId>
+                <scope>test</scope>
+            </dependency>-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-testcontainers</artifactId>

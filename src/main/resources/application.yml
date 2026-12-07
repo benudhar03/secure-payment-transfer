@@ -35,6 +35,30 @@ spring:
         size: 2
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      compression-type: lz4
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+        linger.ms: 5
+    consumer:
+      group-id: ${spring.application.name}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        max.poll.interval.ms: 300000
+    listener:
+      ack-mode: record
+      concurrency: 3
+
 payment:
   gateway:
     simulator:
@@ -43,6 +67,24 @@ payment:
     enabled: true
     stuck-after: PT5M
     interval-ms: 60000
+
+app:
+  kafka:
+    replicas: ${KAFKA_REPLICATION_FACTOR:1}
+    topics:
+      payment-events: payments.events.v1
+      transfer-events: transfers.events.v1
+      webhook-events: webhooks.events.v1
+    topic-settings:
+      payment:
+        partitions: ${KAFKA_PAYMENT_PARTITIONS:3}
+      transfer:
+        partitions: ${KAFKA_TRANSFER_PARTITIONS:3}
+      webhook:
+        partitions: ${KAFKA_WEBHOOK_PARTITIONS:3}
+    outbox:
+      poll-interval-ms: 1000
+
 management:
   endpoints:
     web:
