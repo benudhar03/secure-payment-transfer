@@ -1,6 +1,5 @@
 # Single-node Kafka (KRaft, no ZooKeeper) for local development.
-#   docker compose -f docker-compose.kafka.yml up -d
-# Host apps (IntelliJ) connect to localhost:9092. Containers (Kafka UI) use kafka:29092.
+# Host applications connect to localhost:9092; containers connect to kafka:29092.
 services:
   kafka:
     image: apache/kafka:3.9.0
@@ -20,7 +19,6 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      # Topics are declared in code (KafkaConfig), never created implicitly by a typo.
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
     volumes:
       - kafka-data:/var/lib/kafka/data
@@ -30,7 +28,6 @@ services:
       timeout: 10s
       retries: 10
 
-  # Optional web UI to browse topics, messages and consumer groups: http://localhost:8085
   kafka-ui:
     image: provectuslabs/kafka-ui:v0.7.2
     container_name: kafka-ui
