@@ -9,6 +9,7 @@ import com.benudhar.securetransfer.exception.IdempotencyConflictException;
 import com.benudhar.securetransfer.exception.TransferNotFoundException;
 import com.benudhar.securetransfer.ledger.LedgerEntry;
 import com.benudhar.securetransfer.ledger.LedgerEntryRepository;
+import com.benudhar.securetransfer.outbox.service.OutboxEnqueueService;
 import com.benudhar.securetransfer.transfer.dto.Transfer;
 import com.benudhar.securetransfer.transfer.dto.TransferRequest;
 import com.benudhar.securetransfer.transfer.dto.TransferResponse;
@@ -25,19 +26,37 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * We are storing everything in a single database transaction, not in separate commits.
+ * The key is that TransferService.createTransfer() is annotated with @Transactional.
+ *
+ * TransferService.createTransfer()
+ * 1. Validate idempotency key and request
+ * 2. Lock source and destination accounts
+ * 3. Debit source and credit destination
+ * 4. Save transfer record
+ * 5. Save debit and credit ledger entries
+ * 6. Mark transfer COMPLETED
+ * 7. Save TRANSFER_COMPLETED event in outbox
+
+ * If any operation fails before the commit, the entire transaction rolls back, including the outbox record.
+ * **/
 @Service
 public class TransferService {
 
     private final AccountRepository accountRepository;
     private final TransferRepository transferRepository;
     private final LedgerEntryRepository ledgerRepository;
+    private final OutboxEnqueueService outboxEnqueueService;
 
     public TransferService(AccountRepository accountRepository,
                            TransferRepository transferRepository,
-                           LedgerEntryRepository ledgerRepository) {
+                           LedgerEntryRepository ledgerRepository,
+                           OutboxEnqueueService outboxEnqueueService) {
         this.accountRepository = accountRepository;
         this.transferRepository = transferRepository;
         this.ledgerRepository = ledgerRepository;
+        this.outboxEnqueueService = outboxEnqueueService;
     }
 
     @Transactional
@@ -101,6 +120,8 @@ public class TransferService {
                 LedgerEntry.credit(transfer.getId(), destination.getId(), amount, currency)));
 
         transfer.markCompleted();
+        outboxEnqueueService.enqueueTransferCompleted(transfer);
+
         return TransferResult.created(TransferResponse.from(transfer));
     }
 

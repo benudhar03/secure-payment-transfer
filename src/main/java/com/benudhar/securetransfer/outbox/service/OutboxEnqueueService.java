@@ -12,6 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+/**
+ * Propagation.MANDATORY is important here.
+ *
+ * It means:
+ * - If a transaction already exists, join that transaction.
+ * - If no transaction exists, throw an exception.
+ * - It will never create an independent transaction.
+ * **/
 @Service
 public class OutboxEnqueueService {
 
