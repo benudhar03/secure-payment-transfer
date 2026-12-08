@@ -2,6 +2,7 @@ package com.benudhar.securetransfer.transfer.dto;
 
 import com.benudhar.securetransfer.transfer.enums.TransferStatus;
 import jakarta.persistence.*;
+import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -9,6 +10,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Entity
+@Getter
 @Table(name = "transfers")
 public class Transfer {
 
@@ -23,6 +25,9 @@ public class Transfer {
 
     @Column(name = "to_account_id", nullable = false, updatable = false)
     private Long toAccountId;
+
+    @Column(name = "payment_id", unique = true)
+    private UUID paymentId;
 
     @Column(nullable = false, updatable = false, precision = 19, scale = 4)
     private BigDecimal amount;
@@ -68,13 +73,45 @@ public class Transfer {
         this.status = TransferStatus.COMPLETED;
     }
 
-    public UUID getId() { return id; }
-    public String getIdempotencyKey() { return idempotencyKey; }
-    public Long getFromAccountId() { return fromAccountId; }
-    public Long getToAccountId() { return toAccountId; }
-    public BigDecimal getAmount() { return amount; }
-    public String getCurrency() { return currency; }
-    public TransferStatus getStatus() { return status; }
-    public String getDescription() { return description; }
-    public Instant getCreatedAt() { return createdAt; }
+    public void markPaymentPending() {
+        if (status != TransferStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Only a PENDING transfer can enter payment processing, was " + status
+            );
+        }
+        this.status = TransferStatus.PAYMENT_PENDING;
+    }
+
+    public void markCompletedAfterPayment() {
+        if (status != TransferStatus.PAYMENT_PENDING) {
+            throw new IllegalStateException(
+                    "Only a PAYMENT_PENDING transfer can be completed after payment capture, was "
+                            + status
+            );
+        }
+        this.status = TransferStatus.COMPLETED;
+    }
+
+    public void markFailed() {
+        if (status != TransferStatus.PENDING && status != TransferStatus.PAYMENT_PENDING) {
+            throw new IllegalStateException("Only a PENDING or PAYMENT_PENDING transfer can fail, was " + status);
+        }
+        this.status = TransferStatus.FAILED;
+    }
+
+    public void attachPayment(UUID newPaymentId) {
+        Objects.requireNonNull(newPaymentId, "paymentId");
+        if (this.paymentId != null && !this.paymentId.equals(newPaymentId)) {
+            throw new IllegalStateException("Transfer " + id + " is already linked to payment " + paymentId);
+        }
+        this.paymentId = newPaymentId;
+    }
+
+    /** A transfer that must wait for its funding payment to be captured before money moves. */
+    public static Transfer awaitingPayment(String idempotencyKey, Long fromAccountId, Long toAccountId,
+                                           BigDecimal amount, String currency, String description) {
+        Transfer transfer = new Transfer(idempotencyKey, fromAccountId, toAccountId, amount, currency, description);
+        transfer.status = TransferStatus.PAYMENT_PENDING;
+        return transfer;
+    }
 }

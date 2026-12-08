@@ -67,6 +67,11 @@ payment:
     enabled: true
     stuck-after: PT5M
     interval-ms: 60000
+transfer:
+  payment-sweeper:
+    enabled: true
+    interval-ms: 15000
+    abandon-after: PT10M
 
 app:
   kafka:

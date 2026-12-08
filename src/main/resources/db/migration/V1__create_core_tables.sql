@@ -12,7 +12,8 @@ CREATE TABLE accounts
     created_at      TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_account_currency
-        CHECK (currency ~ '^[A-Z]{3}$'),
+        CHECK (currency ~ '^[A-Z]{3}$'
+) ,
     CONSTRAINT chk_account_opening_balance
         CHECK (opening_balance >= 0),
     CONSTRAINT chk_account_balance
@@ -24,63 +25,6 @@ CREATE TABLE accounts
 CREATE INDEX idx_accounts_customer
     ON accounts (customer_id);
 
--- Transfers
-CREATE TABLE transfers
-(
-    id              UUID PRIMARY KEY,
-    idempotency_key VARCHAR(128)   NOT NULL UNIQUE,
-    from_account_id BIGINT         NOT NULL REFERENCES accounts (id),
-    to_account_id   BIGINT         NOT NULL REFERENCES accounts (id),
-    amount          NUMERIC(19, 4) NOT NULL,
-    currency        VARCHAR(3)     NOT NULL,
-    status          VARCHAR(30)    NOT NULL,
-    description     VARCHAR(255),
-    created_at      TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT chk_transfer_amount
-        CHECK (amount > 0),
-    CONSTRAINT chk_transfer_different_accounts
-        CHECK (from_account_id <> to_account_id),
-    CONSTRAINT chk_transfer_currency
-        CHECK (currency ~ '^[A-Z]{3}$'
-) ,
-    CONSTRAINT chk_transfer_status
-        CHECK (status IN ('PENDING', 'COMPLETED', 'FAILED'))
-);
-
-CREATE INDEX idx_transfers_from_created
-    ON transfers (from_account_id, created_at DESC);
-
-CREATE INDEX idx_transfers_to_created
-    ON transfers (to_account_id, created_at DESC);
-
-CREATE INDEX idx_transfers_status
-    ON transfers (status);
-
--- Ledger (append-only double-entry records)
-CREATE TABLE ledger_entries
-(
-    id          BIGSERIAL PRIMARY KEY,
-    transfer_id UUID           NOT NULL REFERENCES transfers (id),
-    account_id  BIGINT         NOT NULL REFERENCES accounts (id),
-    entry_type  VARCHAR(10)    NOT NULL,
-    amount      NUMERIC(19, 4) NOT NULL,
-    currency    VARCHAR(3)     NOT NULL,
-    created_at  TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT chk_ledger_entry_type
-        CHECK (entry_type IN ('DEBIT', 'CREDIT')),
-    CONSTRAINT chk_ledger_amount
-        CHECK (amount > 0),
-    CONSTRAINT chk_ledger_currency
-        CHECK (currency ~ '^[A-Z]{3}$'),
-    -- At most one DEBIT and one CREDIT per transfer. Also serves lookups by transfer_id.
-    CONSTRAINT uq_ledger_transfer_type
-        UNIQUE (transfer_id, entry_type)
-);
-
-CREATE INDEX idx_ledger_account_created
-    ON ledger_entries (account_id, created_at DESC);
 
 -- Payments
 CREATE TABLE payments
@@ -102,7 +46,8 @@ CREATE TABLE payments
     CONSTRAINT chk_payment_captured_amount
         CHECK (captured_amount >= 0 AND captured_amount <= amount),
     CONSTRAINT chk_payment_currency
-        CHECK (currency ~ '^[A-Z]{3}$'),
+        CHECK (currency ~ '^[A-Z]{3}$'
+) ,
     CONSTRAINT chk_payment_network
         CHECK (network IN ('VISA', 'MASTERCARD', 'AMEX', 'DISCOVER', 'RUPAY')),
     -- VERIFY against the PaymentStatus enum
@@ -122,9 +67,62 @@ CREATE INDEX idx_payments_external_reference
     ON payments (external_reference);
 
 CREATE INDEX idx_payments_inflight
-    ON payments (updated_at)
-    WHERE status IN ('AUTHORIZING', 'CAPTURING', 'REVERSING');
+    ON payments (updated_at) WHERE status IN ('AUTHORIZING', 'CAPTURING', 'REVERSING');
 
+-- Replace the whole "-- Transfers" CREATE TABLE statement in V1 with this one.
+-- Transfers
+CREATE TABLE transfers
+(
+    id              UUID PRIMARY KEY,
+    idempotency_key VARCHAR(128)   NOT NULL UNIQUE,
+    from_account_id BIGINT         NOT NULL REFERENCES accounts (id),
+    to_account_id   BIGINT         NOT NULL REFERENCES accounts (id),
+    payment_id      UUID UNIQUE REFERENCES payments (id),
+    amount          NUMERIC(19, 4) NOT NULL,
+    currency        VARCHAR(3)     NOT NULL,
+    status          VARCHAR(30)    NOT NULL,
+    description     VARCHAR(255),
+    created_at      TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_transfer_amount
+        CHECK (amount > 0),
+    CONSTRAINT chk_transfer_different_accounts
+        CHECK (from_account_id <> to_account_id),
+    CONSTRAINT chk_transfer_currency
+        CHECK (currency ~ '^[A-Z]{3}$'),
+    CONSTRAINT chk_transfer_status
+        CHECK (status IN ('PENDING', 'PAYMENT_PENDING', 'COMPLETED', 'FAILED')),
+    -- Internal transfers are created PENDING and completed in the same transaction, so
+    -- only payment-funded transfers (PAYMENT_PENDING, COMPLETED, FAILED) can carry a payment.
+    CONSTRAINT chk_transfer_payment_status
+        CHECK (payment_id IS NULL OR status <> 'PENDING')
+);
+
+-- Ledger (append-only double-entry records)
+CREATE TABLE ledger_entries
+(
+    id          BIGSERIAL PRIMARY KEY,
+    transfer_id UUID           NOT NULL REFERENCES transfers (id),
+    account_id  BIGINT         NOT NULL REFERENCES accounts (id),
+    entry_type  VARCHAR(10)    NOT NULL,
+    amount      NUMERIC(19, 4) NOT NULL,
+    currency    VARCHAR(3)     NOT NULL,
+    created_at  TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_ledger_entry_type
+        CHECK (entry_type IN ('DEBIT', 'CREDIT')),
+    CONSTRAINT chk_ledger_amount
+        CHECK (amount > 0),
+    CONSTRAINT chk_ledger_currency
+        CHECK (currency ~ '^[A-Z]{3}$'
+) ,
+    -- At most one DEBIT and one CREDIT per transfer. Also serves lookups by transfer_id.
+    CONSTRAINT uq_ledger_transfer_type
+        UNIQUE (transfer_id, entry_type)
+);
+
+CREATE INDEX idx_ledger_account_created
+    ON ledger_entries (account_id, created_at DESC);
 -- Refunds
 CREATE TABLE refunds
 (
@@ -150,8 +148,7 @@ CREATE INDEX idx_refunds_status
     ON refunds (status);
 
 CREATE INDEX idx_refunds_unresolved
-    ON refunds (created_at)
-    WHERE status = 'PENDING' AND external_reference IS NULL;
+    ON refunds (created_at) WHERE status = 'PENDING' AND external_reference IS NULL;
 
 -- Webhook events
 CREATE TABLE webhook_events

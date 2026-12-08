@@ -7,6 +7,17 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.Locale;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+
 @Schema(description = "Request to move funds between two accounts")
 public record TransferRequest(
 
@@ -28,7 +39,11 @@ public record TransferRequest(
         String currency,
 
         @Schema(example = "Rent for December")
-        @Size(max = 255) String description) {
+        @Size(max = 255) String description,
+
+        @Schema(description = "Optional. When present, the customer is charged first and the money moves "
+                + "once the payment is captured. When absent, the amount is debited from the source account.")
+        @Valid TransferPayment payment) {
 
     // Normalize input so "inr " and "INR" are treated the same.
     public TransferRequest {
@@ -38,6 +53,12 @@ public record TransferRequest(
         if (description != null) {
             description = description.trim();
         }
+    }
+
+    /** Internal transfer, funded from the source account (no payment). */
+    public TransferRequest(Long fromAccountId, Long toAccountId, BigDecimal amount,
+                           String currency, String description) {
+        this(fromAccountId, toAccountId, amount, currency, description, null);
     }
 
     @JsonIgnore
